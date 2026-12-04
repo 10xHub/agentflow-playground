@@ -11,6 +11,7 @@ import styles from "../graph.module.css"
 const LAYOUT_OPTIONS = {
   "org.eclipse.elk.insideSelfLoops.activate": "false",
 }
+const NO_CONDITIONAL_EDGES = []
 
 // Keep only edges whose source and target are both nodes. The API can emit an
 // edge with an empty target (conditional edge without path_map); ELK rejects the
@@ -68,6 +69,7 @@ const nodeColor = (name = "", index = 0) => {
 const GraphCanvas = ({
   nodes,
   edges,
+  conditionalEdges = NO_CONDITIONAL_EDGES,
   selected = null,
   onSelect,
   live,
@@ -77,6 +79,11 @@ const GraphCanvas = ({
 
   // Map node name -> stable uuid so edges (which reference names) resolve to ids.
   const rfNodes = useMemo(() => {
+    const dynamicSources = new Set(
+      conditionalEdges
+        .filter((edge) => edge.targets_known === false)
+        .map((edge) => edge.source)
+    )
     return nodes.map((n, index) => ({
       id: n.id,
       text: displayName(n.name),
@@ -85,10 +92,12 @@ const GraphCanvas = ({
       data: {
         name: n.name,
         color: nodeColor(n.name, index),
-        typeLabel: typeLabel(n.name),
+        typeLabel: dynamicSources.has(n.name)
+          ? "Conditional route"
+          : typeLabel(n.name),
       },
     }))
-  }, [nodes, isMobile])
+  }, [nodes, conditionalEdges, isMobile])
 
   const nameToId = useMemo(() => {
     const m = new Map()
@@ -203,6 +212,12 @@ GraphCanvas.propTypes = {
       target: PropTypes.string,
     })
   ).isRequired,
+  conditionalEdges: PropTypes.arrayOf(
+    PropTypes.shape({
+      source: PropTypes.string.isRequired,
+      targets_known: PropTypes.bool.isRequired,
+    })
+  ),
   selected: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   onSelect: PropTypes.func.isRequired,
   live: PropTypes.bool.isRequired,
