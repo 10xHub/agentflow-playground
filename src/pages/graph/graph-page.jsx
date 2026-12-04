@@ -14,7 +14,9 @@ import styles from "./graph.module.css"
  */
 const GraphPage = () => {
   const dispatch = useDispatch()
-  const { info, nodes, edges, status, error } = useSelector((s) => s.graph)
+  const { info, nodes, edges, conditionalEdges, status, error } = useSelector(
+    (s) => s.graph
+  )
   // The node currently executing in the active chat run (for live highlight).
   const activeAgent = useSelector((s) => {
     const last = [...s.chat.messages].reverse().find((m) => m.role === "agent")
@@ -81,6 +83,7 @@ const GraphPage = () => {
         <GraphCanvas
           nodes={nodes}
           edges={edges}
+          conditionalEdges={conditionalEdges}
           selected={selectedId}
           onSelect={setSelectedId}
           live={live}

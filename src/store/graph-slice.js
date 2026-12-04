@@ -9,6 +9,7 @@ const initialState = {
   info: null, // { node_count, edge_count, checkpointer, ... , state_fields }
   nodes: [], // [{ id, name }]
   edges: [], // [{ id, source, target }]
+  conditionalEdges: [], // [{ source, targets_known }]
   stateSchema: null, // JSON schema object
   status: "idle", // "idle" | "loading" | "ready" | "error"
   error: null,
@@ -23,10 +24,17 @@ const graphSlice = createSlice({
       state.error = null
     },
     graphLoaded: (state, action) => {
-      const { info, nodes, edges, stateSchema } = action.payload
+      const {
+        info,
+        nodes,
+        edges,
+        conditionalEdges = [],
+        stateSchema,
+      } = action.payload
       state.info = info
       state.nodes = nodes
       state.edges = edges
+      state.conditionalEdges = conditionalEdges
       if (stateSchema !== undefined) state.stateSchema = stateSchema
       state.status = "ready"
     },
@@ -48,6 +56,7 @@ const normalizeGraph = (res) => {
     info,
     nodes: data.nodes || info.nodes || [],
     edges: data.edges || info.edges || [],
+    conditionalEdges: data.conditional_edges ?? [],
   }
 }
 
@@ -86,13 +95,13 @@ export const loadGraph =
 
     dispatch(graphLoading())
     try {
-      const { info, nodes, edges } = normalizeGraph(await client.graph())
+      const structure = normalizeGraph(await client.graph())
       const stateSchema = await fetchStateSchema(
         client,
         withSchema,
         getState().graph.stateSchema
       )
-      dispatch(graphLoaded({ info, nodes, edges, stateSchema }))
+      dispatch(graphLoaded({ ...structure, stateSchema }))
     } catch (e) {
       dispatch(graphError(e?.message || "Failed to load graph"))
     }

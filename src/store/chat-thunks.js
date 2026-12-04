@@ -437,8 +437,9 @@ const consumeStream = async (
 
     trackPause(chunk, outcome, tools)
 
-    if (applyChunkMessage(dispatch, agentId, chunk?.message, turn))
+    if (applyChunkMessage(dispatch, agentId, chunk?.message, turn)) {
       sawText = true
+    }
   }
   return sawText
 }
@@ -452,6 +453,7 @@ const normalizeGraphInfo = (res) => {
     ...info,
     nodes: data.nodes || info.nodes || [],
     edges: data.edges || info.edges || [],
+    conditional_edges: data.conditional_edges ?? [],
   }
 }
 

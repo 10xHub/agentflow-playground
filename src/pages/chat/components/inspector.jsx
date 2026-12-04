@@ -95,6 +95,11 @@ const GraphPane = () => {
   if (!graphInfo) return empty("Loading graph structure…")
 
   const { nodes, nodeCount, edgeCount } = readGraph(graphInfo)
+  const dynamicSources = new Set(
+    (graphInfo.conditional_edges ?? [])
+      .filter((edge) => edge.targets_known === false)
+      .map((edge) => edge.source)
+  )
 
   return (
     <>
@@ -113,7 +118,11 @@ const GraphPane = () => {
                 <span className={styles.tdot} />
                 <div className={styles.tinfo}>
                   <span className={styles.tname}>{name}</span>
-                  <span className={styles.tmeta}>{nodeMeta(n)}</span>
+                  <span className={styles.tmeta}>
+                    {dynamicSources.has(name)
+                      ? "Conditional route"
+                      : nodeMeta(n)}
+                  </span>
                 </div>
               </div>
             )
