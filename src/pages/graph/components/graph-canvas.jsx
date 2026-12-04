@@ -12,6 +12,18 @@ const LAYOUT_OPTIONS = {
   "org.eclipse.elk.insideSelfLoops.activate": "false",
 }
 
+// Keep only edges whose source and target are both nodes. The API can emit an
+// edge with an empty target (conditional edge without path_map); ELK rejects the
+// whole layout if an edge references a shape that does not exist.
+export const toFlowEdges = (edges, nameToId) =>
+  (edges || [])
+    .filter((e) => nameToId.has(e.source) && nameToId.has(e.target))
+    .map((e) => ({
+      id: e.id,
+      from: nameToId.get(e.source),
+      to: nameToId.get(e.target),
+    }))
+
 // Categorical palette for agent/graph nodes (start/end/tool get fixed colors).
 const PALETTE = [
   "#3b82f6",
@@ -84,15 +96,7 @@ const GraphCanvas = ({
     return m
   }, [nodes])
 
-  const rfEdges = useMemo(
-    () =>
-      (edges || []).map((e) => ({
-        id: e.id,
-        from: nameToId.get(e.source) || e.source,
-        to: nameToId.get(e.target) || e.target,
-      })),
-    [edges, nameToId]
-  )
+  const rfEdges = useMemo(() => toFlowEdges(edges, nameToId), [edges, nameToId])
 
   // Resolve the active chat node (a name) to its uuid for the live ring.
   const activeId = activeNode ? nameToId.get(activeNode) : null
